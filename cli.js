@@ -25,7 +25,7 @@ async function chat(input){
   const answer=data.choices?.[0]?.message?.content;if(typeof answer!=='string'||!answer)throw Error('Pusta odpowiedź dostawcy');messages.push({role:'assistant',content:answer});say('\nRTcode: '+answer+'\n');
  }catch(e){messages.pop();say(e.name==='AbortError'?'Odpowiedź zatrzymana.':'Błąd: '+e.message)}finally{if(active===c)active=null;prompt()}
 }
-function question(label,hidden=false){return new Promise(resolve=>{if(hidden&&interactive){process.stdout.write(label);const prior=rl._writeToOutput;rl._writeToOutput=()=>{};rl.question('',answer=>{rl._writeToOutput=prior;process.stdout.write('\n');resolve(answer)});}else rl.question(label,resolve);});}
+function question(label,hidden=false){return new Promise(resolve=>{if(hidden&&interactive){const prior=rl._writeToOutput;rl._writeToOutput=function(text){if(text===label)prior.call(rl,text)};rl.question(label,answer=>{rl._writeToOutput=prior;process.stdout.write('\n');resolve(answer)});}else rl.question(label,resolve);});}
 async function command(task){busy=true;try{await task()}catch(e){say('Błąd: '+e.message)}finally{busy=false;prompt()}}
 say('\n  RTcode  |  terminal eksperymentalny\n  /help — komendy\n');
 rl.on('line',line=>{const s=line.trim();if(!s){prompt();return;}

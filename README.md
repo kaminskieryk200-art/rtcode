@@ -7,11 +7,11 @@ Samodzielny interaktywny terminal RTcode. **To wydanie pozwala na sparowanie, al
 Zainstaluj Node.js 22 lub nowszy, a następnie:
 
 ```sh
-npm install -g 'github:kaminskieryk200-art/rtcode#v0.3.0-alpha.1'
+npm install -g 'github:kaminskieryk200-art/rtcode#v0.3.0-alpha.2'
 rtcode
 ```
 
-W Windows PowerShell polecenie jest takie samo. W programie `/login` loguje do RT ID, `/connect` tworzy ośmiocyfrowy kod na dwie minuty. W aplikacji Android RTcode **0.5.9** zaloguj się do tego samego RT ID, otwórz Connect computer i użyj „Sparuj CLI”. Porównaj dodatkowy numer na telefonie i komputerze, potwierdź tylko gdy jest taki sam. Parowanie zapisuje się na obu urządzeniach, lecz nie oznacza aktywnego połączenia. `/devices` pokazuje parowania zapisane na komputerze; `/revoke ID` usuwa lokalny klucz komputera (nie czyści zapisu na telefonie). Poprzedni APK 0.5.8 i stary agent 64-znakowy używają innego mechanizmu.
+W Windows PowerShell polecenie jest takie samo. W programie `/login` loguje do RT ID, `/connect` tworzy ośmiocyfrowy kod na dwie minuty. W aplikacji Android RTcode **0.6.0** zaloguj się do tego samego RT ID, otwórz Connect computer i użyj „Sparuj CLI”. Porównaj dodatkowy numer na telefonie i komputerze, potwierdź tylko gdy jest taki sam. Parowanie zapisuje się na obu urządzeniach, lecz nie oznacza aktywnego połączenia. `/devices` pokazuje parowania zapisane na komputerze; `/revoke ID` usuwa lokalny klucz komputera (nie czyści zapisu na telefonie). Poprzedni APK 0.5.8 i stary agent 64-znakowy używają innego mechanizmu.
 
 Do rozmowy w CLI wymagane są zmienne `RTCODE_API_KEY` i `RTCODE_MODEL`, opcjonalnie `RTCODE_API_URL` (API zgodne z OpenAI). `/stop` przerywa żądanie po stronie klienta; dostawca może je mimo to rozliczyć.
 
@@ -19,4 +19,4 @@ Do rozmowy w CLI wymagane są zmienne `RTCODE_API_KEY` i `RTCODE_MODEL`, opcjona
 
 Kod nie przeszedł niezależnego audytu. Sesja RT ID i klucze parowania komputera są zapisane w plikach użytkownika, nie w systemowym pęku kluczy. Unix stosuje uprawnienia katalogu 0700 i plików 0600; Windows zależy od istniejących uprawnień folderu (ACL nie są konfigurowane automatycznie). Telefon zapisuje niewyciągalny klucz WebCrypto w IndexedDB, ale nie gwarantujemy użycia Android Keystore ani trwałości na każdym WebView. Nie korzystaj na współdzielonym koncie systemowym. Nie udostępniaj kodu parowania i nie potwierdzaj różnych numerów. Po utracie dostępu do urządzenia usuń parowanie i zabezpiecz konto RT ID.
 
-APK 0.5.9 podpisano tym samym nowym certyfikatem co 0.5.8, lecz nie sprawdzono na fizycznym telefonie. Zawartość `android/` w repozytorium to zasoby WebView, nie kompletny projekt Android. Kod Apache 2.0; usługi i zależności zewnętrzne mają własne warunki.
+APK 0.6.0 podpisano tym samym nowym certyfikatem co 0.5.8, lecz nie sprawdzono na fizycznym telefonie. Zawartość `android/` w repozytorium to zasoby WebView, nie kompletny projekt Android. Kod Apache 2.0; usługi i zależności zewnętrzne mają własne warunki.
