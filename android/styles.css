@@ -264,14 +264,18 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 
 .composer-act .ic-stop{display:none}.composer-act.is-stopping .ic-send{display:none}.composer-act.is-stopping .ic-stop{display:block}
 
-/* RTcode's animated helper appears only while a real request is pending. */
-.thinking-star{width:32px;height:32px;margin-top:1px;flex:0 0 32px;display:inline-flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 6px rgba(128,102,208,.22))}
-.thinking-star svg{width:32px;height:32px;overflow:visible;animation:rt-star-wobble 3.8s ease-in-out infinite;transform-origin:50% 50%}
-.thinking-star .star-shape{fill:#b898f2;stroke:#ab86e5;stroke-width:1.1;stroke-linejoin:round}
-.thinking-star .star-eyes{fill:#493b69;animation:rt-star-look 10s ease-in-out infinite}
-.msg.is-thinking[data-phase="working"] .star-shape{fill:#9cccf5;stroke:#85b7e7}
-.msg.is-thinking[data-phase="working"] .thinking-star svg{animation-duration:1.7s}
-.msg.is-thinking[data-phase="reviewing"] .star-shape{fill:#f4c795;stroke:#e5b47f}
-@keyframes rt-star-wobble{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(9deg) translateY(-3px)}}
-@keyframes rt-star-look{0%,16%,100%{transform:translateX(0)}21%,42%{transform:translateX(3px)}52%,58%{transform:translateX(0)}64%,85%{transform:translateX(-3px)}}
-@media (prefers-reduced-motion:reduce){.thinking-star svg,.thinking-star .star-eyes,.typing i{animation:none}.typing i{opacity:.65}}
+/* A softly shaded character: independent floating, gaze, blinking and glints. */
+.thinking-star{--star-light:#fff4ff;--star-mid:#d4b5ff;--star-deep:#9b77df;--star-shadow:#7051b5;--star-glow:#bc8af8;width:40px;height:40px;margin:-3px -4px 0;flex:0 0 32px;display:inline-flex;align-items:center;justify-content:center;pointer-events:none}
+.thinking-star svg{width:40px;height:40px;overflow:visible;flex:none;filter:drop-shadow(0 3px 3px rgba(86,58,141,.18))}
+.star-float{animation:rt-star-float 3.6s ease-in-out infinite}.star-tilt{transform-origin:40px 40px;animation:rt-star-tilt 5.3s ease-in-out infinite}.star-face{animation:rt-star-gaze 8s ease-in-out infinite}.star-eyes{transform-origin:40px 42px;animation:rt-star-blink 6.8s infinite}.star-halo{transform-origin:40px 40px;animation:rt-star-halo 3.6s ease-in-out infinite}.star-sparkle{transform-origin:66px 15px;animation:rt-star-glint 4s ease-in-out infinite}
+.msg.is-thinking[data-phase="working"] .thinking-star{--star-light:#f3fdff;--star-mid:#9fddfa;--star-deep:#5b9de2;--star-shadow:#3a6eb5;--star-glow:#8bccff}
+.msg.is-thinking[data-phase="working"] .star-float{animation-duration:2s}.msg.is-thinking[data-phase="working"] .star-tilt{animation-duration:2.9s}
+.msg.is-thinking[data-phase="reviewing"] .thinking-star{--star-light:#fffaf0;--star-mid:#ffdbac;--star-deep:#e7a56e;--star-shadow:#b9775c;--star-glow:#ffd399}
+.msg.is-thinking[data-phase="reviewing"] .star-face{animation-duration:5s}
+@keyframes rt-star-float{0%,100%{transform:translateY(1px)}50%{transform:translateY(-3px)}}
+@keyframes rt-star-tilt{0%,100%{transform:rotate(-7deg) scale(.98,1.02)}35%{transform:rotate(7deg) scale(1.02,.98)}70%{transform:rotate(-3deg) scale(1,1)}}
+@keyframes rt-star-gaze{0%,15%,100%{transform:translate(0,0)}24%,39%{transform:translate(3px,-1px)}50%,58%{transform:translate(0,1px)}69%,82%{transform:translate(-3px,0)}}
+@keyframes rt-star-blink{0%,42%,45%,89%,92%,100%{transform:scaleY(1)}43.5%,90.5%{transform:scaleY(.09)}}
+@keyframes rt-star-halo{0%,100%{opacity:.5;transform:scale(.9)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes rt-star-glint{0%,18%,100%{opacity:.1;transform:scale(.55) rotate(-15deg)}30%{opacity:.9;transform:scale(1) rotate(10deg)}48%{opacity:.15;transform:scale(.65) rotate(25deg)}}
+@media (prefers-reduced-motion:reduce){.star-float,.star-tilt,.star-face,.star-eyes,.star-halo,.star-sparkle,.typing i{animation:none}.star-sparkle{opacity:.45}.typing i{opacity:.65}}
