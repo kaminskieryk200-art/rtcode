@@ -263,3 +263,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 .cloud-notice{display:block;width:100%;border:0;border-radius:10px;padding:7px;margin:0 0 7px;background:#fff2da;color:#6b4708;font:500 12px/1.3 system-ui;text-align:center}.cloud-notice[hidden]{display:none}
 
 .composer-act .ic-stop{display:none}.composer-act.is-stopping .ic-send{display:none}.composer-act.is-stopping .ic-stop{display:block}
+
+/* RTcode's animated helper appears only while a real request is pending. */
+.thinking-star{width:32px;height:32px;margin-top:1px;flex:0 0 32px;display:inline-flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 6px rgba(128,102,208,.22))}
+.thinking-star svg{width:32px;height:32px;overflow:visible;animation:rt-star-wobble 3.8s ease-in-out infinite;transform-origin:50% 50%}
+.thinking-star .star-shape{fill:#b898f2;stroke:#ab86e5;stroke-width:1.1;stroke-linejoin:round}
+.thinking-star .star-eyes{fill:#493b69;animation:rt-star-look 10s ease-in-out infinite}
+.msg.is-thinking[data-phase="working"] .star-shape{fill:#9cccf5;stroke:#85b7e7}
+.msg.is-thinking[data-phase="working"] .thinking-star svg{animation-duration:1.7s}
+.msg.is-thinking[data-phase="reviewing"] .star-shape{fill:#f4c795;stroke:#e5b47f}
+@keyframes rt-star-wobble{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(9deg) translateY(-3px)}}
+@keyframes rt-star-look{0%,16%,100%{transform:translateX(0)}21%,42%{transform:translateX(3px)}52%,58%{transform:translateX(0)}64%,85%{transform:translateX(-3px)}}
+@media (prefers-reduced-motion:reduce){.thinking-star svg,.thinking-star .star-eyes,.typing i{animation:none}.typing i{opacity:.65}}

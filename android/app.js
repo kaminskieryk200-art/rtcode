@@ -143,7 +143,14 @@ function addMessage(role,html){
   el.innerHTML=(role==='ai'?`<img class="ava" src="${LOGO}" alt="">`:'')+`<div class="bubble">${html}</div>`;
   box.appendChild(el); box.scrollTop=box.scrollHeight; return el;
 }
-const TYPING='<span class="typing"><i></i><i></i><i></i></span>';
+const TYPING='<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>';
+const THINKING_STAR=`<span class="thinking-star" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path class="star-shape" d="M24 2C27.2 2 28.2 13.2 31.5 16.5S46 20.8 46 24s-11.2 4.2-14.5 7.5S27.2 46 24 46s-4.2-11.2-7.5-14.5S2 27.2 2 24s11.2-4.2 14.5-7.5S20.8 2 24 2Z"/><g class="star-eyes"><ellipse cx="19" cy="23.5" rx="2.3" ry="3.4"/><ellipse cx="29" cy="23.5" rx="2.3" ry="3.4"/><circle cx="19.6" cy="22.4" r=".7" fill="white"/><circle cx="29.6" cy="22.4" r=".7" fill="white"/></g></svg></span>`;
+function addThinkingMessage(phase='thinking'){
+  const el=addMessage('ai',TYPING);el.classList.add('is-thinking');el.dataset.phase=phase;el.setAttribute('role','status');el.setAttribute('aria-label',phase==='working'?'Agent wykonuje zatwierdzone polecenie':phase==='reviewing'?'AI analizuje wynik':'AI przygotowuje odpowiedź');
+  el.querySelector('.ava').outerHTML=THINKING_STAR;return el;
+}
+function finishThinking(job){const el=job.bubble?.closest('.msg.is-thinking');if(!el)return;const star=el.querySelector('.thinking-star');if(star){const avatar=document.createElement('img');avatar.className='ava';avatar.src=LOGO;avatar.alt='';star.replaceWith(avatar);}el.classList.remove('is-thinking');el.removeAttribute('role');el.removeAttribute('aria-label');delete el.dataset.phase;}
+
 function sysPrompt(){
   let s=chatMode==='claw' ? 'You are RT Claw, an assistant for complex tasks. Reply in the user language. Explain plans and limitations. Never claim to have used tools, controlled a device, made calls, or performed actions unless an actual tool result confirms it.' : SYSTEM;
   if(chatMode==='agent') s+=' Work step by step on the task. Distinguish planning from actions actually performed.';
@@ -164,30 +171,30 @@ function addToolBubble(cmd,out,code){
   addMessage('tool',`<span class="t-cmd">$ ${escapeHtml(cmd)}</span>${escapeHtml((out||'').slice(0,4000)||'(brak wyjścia)')}${(code?`\n[exit ${code}]`:'')}`);
 }
 function updateSendButtons(){document.querySelectorAll('.composer-act').forEach(b=>{b.classList.toggle('is-stopping',!!activeJob);b.setAttribute('aria-label',activeJob?'Zatrzymaj odpowiedź':'Wyślij');b.title=activeJob?'Zatrzymaj odpowiedź':'Wyślij';});}
-function stopReply(){const job=activeJob;if(!job)return;job.cancelled=true;job.controller.abort();if(job.bubble)job.bubble.textContent='Odpowiedź zatrzymana.';if(convo.length&&convo[convo.length-1].role==='user'){convo.push({role:'assistant',content:'[Odpowiedź zatrzymana przez użytkownika.]'});saveHistory();}activeJob=null;chatBusy=false;updateSendButtons();if(job.commandRunning)toast('Przerwano oczekiwanie. Polecenie na komputerze może nadal działać.');}
+function stopReply(){const job=activeJob;if(!job)return;job.cancelled=true;job.controller.abort();if(job.bubble){finishThinking(job);job.bubble.textContent='Odpowiedź zatrzymana.';}if(convo.length&&convo[convo.length-1].role==='user'){convo.push({role:'assistant',content:'[Odpowiedź zatrzymana przez użytkownika.]'});saveHistory();}activeJob=null;chatBusy=false;updateSendButtons();if(job.commandRunning)toast('Przerwano oczekiwanie. Polecenie na komputerze może nadal działać.');}
 async function aiReply(){
   chatBusy=true;const job={controller:new AbortController(),cancelled:false,bubble:null,commandRunning:false};activeJob=job;updateSendButtons();
-  const el=addMessage('ai',TYPING);job.bubble=el.querySelector('.bubble');
+  const el=addThinkingMessage();job.bubble=el.querySelector('.bubble');
   const alive=()=>activeJob===job&&!job.cancelled;
   try{
-    if(!state.active){const text=mockText(convo[convo.length-1].content);convo.push({role:'assistant',content:text});saveHistory();job.bubble.innerHTML=renderMd(text);scrollMsgs();return;}
+    if(!state.active){const text=mockText(convo[convo.length-1].content);convo.push({role:'assistant',content:text});saveHistory();finishThinking(job);job.bubble.innerHTML=renderMd(text);scrollMsgs();return;}
     let text=await rtCall(state.active,state.cfg[state.active],[{role:'system',content:sysPrompt()},...convo],job.controller.signal);
     if(!alive())return;
-    convo.push({role:'assistant',content:text});saveHistory();job.bubble.innerHTML=renderMd(text||'(pusta odpowiedź)');scrollMsgs();
+    convo.push({role:'assistant',content:text});saveHistory();finishThinking(job);job.bubble.innerHTML=renderMd(text||'(pusta odpowiedź)');scrollMsgs();
     let steps=0;
     while(alive()&&chatMode!=='chat'&&state.laptop.connected&&extractRun(text).length&&steps<6){
       steps++;
       for(const cmd of extractRun(text)){
         if(!alive())return;
         if(!window.confirm('Model chce wykonać polecenie na komputerze:\n\n'+cmd+'\n\nCzy zezwalasz?')){convo.push({role:'user',content:'Użytkownik odmówił wykonania polecenia.'});saveHistory();continue;}
-        if(!alive())return;job.commandRunning=true;const res=await runRemoteAwait(cmd);job.commandRunning=false;if(!alive())return;
+        if(!alive())return;const work=addThinkingMessage('working');job.bubble=work.querySelector('.bubble');job.commandRunning=true;const res=await runRemoteAwait(cmd);job.commandRunning=false;if(!alive())return;work.remove();
         addToolBubble(cmd,res.out,res.code);convo.push({role:'user',content:`[wynik \`${cmd}\` — exit ${res.code}]\n${(res.out||'').slice(0,4000)}`});saveHistory();
       }
-      if(!alive())return;job.bubble=addMessage('ai',TYPING).querySelector('.bubble');
+      if(!alive())return;job.bubble=addThinkingMessage('reviewing').querySelector('.bubble');
       text=await rtCall(state.active,state.cfg[state.active],[{role:'system',content:sysPrompt()},...convo],job.controller.signal);
-      if(!alive())return;convo.push({role:'assistant',content:text});saveHistory();job.bubble.innerHTML=renderMd(text||'(pusta odpowiedź)');scrollMsgs();
+      if(!alive())return;convo.push({role:'assistant',content:text});saveHistory();finishThinking(job);job.bubble.innerHTML=renderMd(text||'(pusta odpowiedź)');scrollMsgs();
     }
-  }catch(e){if(alive()){if(e&&e.name==='AbortError')job.bubble.textContent='Odpowiedź zatrzymana.';else job.bubble.innerHTML=`<b>⚠️ Błąd:</b> ${escapeHtml(e.message)}`+errHint(e);scrollMsgs();}}
+  }catch(e){if(alive()){finishThinking(job);if(e&&e.name==='AbortError')job.bubble.textContent='Odpowiedź zatrzymana.';else job.bubble.innerHTML=`<b>⚠️ Błąd:</b> ${escapeHtml(e.message)}`+errHint(e);scrollMsgs();}}
   finally{if(activeJob===job){activeJob=null;chatBusy=false;updateSendButtons();}}
 }
 function errHint(e){
@@ -392,7 +399,7 @@ document.addEventListener('click',(e)=>{
 });
 
 /* ---------- Live + hold text field to dictate ---------- */
-const RTCODE_VERSION='0.6.2';
+const RTCODE_VERSION='0.6.3';
 function wireComposer(prefix){
   const input=document.getElementById('input-'+prefix),btn=document.getElementById('act-'+prefix),live=document.getElementById('live-'+prefix);
   const overlay=document.getElementById('voice-overlay'),hint=document.getElementById('voice-hint');if(!input||!btn||!live)return;
