@@ -5,6 +5,7 @@ const readline=require('node:readline');
 const {RTIDClient}=require('./lib/rtid-client');
 const {DeviceStore}=require('./lib/device-store');
 const {pairDesktop}=require('./lib/pairing-client');
+const {loadSynced,reply}=require('./lib/provider-api');
 const rtid=new RTIDClient(),devices=new DeviceStore();let busy=false;
 const url=process.env.RTCODE_API_URL||'https://api.openai.com/v1';
 const model=process.env.RTCODE_MODEL||'';
@@ -16,14 +17,14 @@ function say(s){console.log(s)}
 function prompt(){if(interactive&&!active&&!busy)rl.prompt()}
 function help(){say('/help — pomoc\n/status — status\n/new — nowa rozmowa\n/stop — zatrzymaj odpowiedź\n/login — zaloguj do RT ID\n/connect — parowanie urządzenia\n/devices — lista urządzeń\n/revoke ID — usuń sparowanie na komputerze\n/exit — zakończ')}
 async function chat(input){
- if(!apiKey||!model){say('Ustaw RTCODE_API_KEY i RTCODE_MODEL w środowisku. Opcjonalnie RTCODE_API_URL (API zgodne z OpenAI).');return;}
- let base;try{base=new URL(url);if(base.protocol!=='https:'&&!(base.protocol==='http:'&&['127.0.0.1','localhost','::1'].includes(base.hostname)))throw Error('HTTPS required');}catch{say('Nieprawidłowy adres API — wymagany HTTPS (HTTP tylko dla localhost).');return;}
- const c=new AbortController();active=c;messages.push({role:'user',content:input});
- try{
-  const res=await fetch(base.href.replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal:c.signal,headers:{'content-type':'application/json','authorization':'Bearer '+apiKey},body:JSON.stringify({model,messages})});
-  const data=await res.json();if(!res.ok)throw Error(`HTTP ${res.status}: ${data.error?.message||'błąd dostawcy'}`);
-  const answer=data.choices?.[0]?.message?.content;if(typeof answer!=='string'||!answer)throw Error('Pusta odpowiedź dostawcy');messages.push({role:'assistant',content:answer});say('\nRTcode: '+answer+'\n');
- }catch(e){messages.pop();say(e.name==='AbortError'?'Odpowiedź zatrzymana.':'Błąd: '+e.message)}finally{if(active===c)active=null;prompt()}
+ const c=new AbortController();active=c;
+ try {
+  let cfg;
+  if(apiKey&&model)cfg={provider:'custom',url,model,key:apiKey,manual:true};
+  else cfg=await loadSynced(rtid,devices);
+  messages.push({role:'user',content:input});
+  const answer=await reply(cfg,messages,c.signal);messages.push({role:'assistant',content:answer});say('\nRTcode: '+answer+'\n');
+ }catch(e){if(messages.at(-1)?.role==='user')messages.pop();say(e.name==='AbortError'?'Odpowiedź zatrzymana.':'Błąd: '+e.message)}finally{if(active===c)active=null;prompt()}
 }
 function question(label,hidden=false){return new Promise(resolve=>{if(hidden&&interactive){const prior=rl._writeToOutput;rl._writeToOutput=function(text){if(text===label)prior.call(rl,text)};rl.question(label,answer=>{rl._writeToOutput=prior;process.stdout.write('\n');resolve(answer)});}else rl.question(label,resolve);});}
 async function command(task){busy=true;try{await task()}catch(e){say('Błąd: '+e.message)}finally{busy=false;prompt()}}

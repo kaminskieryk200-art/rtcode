@@ -38,7 +38,7 @@
     if(!user)return;updateAvatar();window.rtCloudReady=false;status('Chmura: pobieranie rozmów…');
     const {data,error}=await client.from('rtcode_conversations').select('id,title,messages,revision,updated_at').order('updated_at',{ascending:false});
     if(error){status('Nie udało się pobrać rozmów: '+error.message,true);return;}
-    history=(data||[]).map(x=>({id:x.id,title:x.title,messages:x.messages}));revisions=new Map((data||[]).map(x=>[x.id,x.revision]));window.rtCloudReady=true;refreshUi();status('Chmura: połączono');
+    history=(data||[]).map(x=>({id:x.id,title:x.title,messages:x.messages}));revisions=new Map((data||[]).map(x=>[x.id,x.revision]));window.rtCloudReady=true;refreshUi();status('Chmura: połączono');window.rtSyncProviders?.().catch(()=>{});
   }
   function loginEmail(input){const v=input.trim().replace(/^@/,'');return v.includes('@')?v:v.toLowerCase().replace(/\s+/g,'')+'@rise.internal';}
   function authError(e){let msg=(e&&e.message)||'Spróbuj ponownie';if(/invalid login credentials/i.test(msg))return 'Nieprawidłowy login, e-mail lub hasło.';if(/user already registered/i.test(msg))return 'Konto już istnieje. Wybierz Zaloguj.';if(/database error saving new user/i.test(msg))return 'Nie udało się utworzyć profilu. Nazwa przed znakiem @ może być już zajęta; spróbuj innego e-maila.';return msg;}

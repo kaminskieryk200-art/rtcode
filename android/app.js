@@ -76,6 +76,7 @@ function saveProvider(id){
   if(!p.local && !key){ toast('Podaj klucz API'); return; }
   if(!p.local && p.warn){ const w=p.warn(key); if(w && !p.validate(key)){ toast(w); } }
   state.cfg[id]={ key, url, model }; state.active=id; persist();
+  window.rtSyncProviders?.().catch(()=>toast('Nie udało się zsynchronizować konfiguracji CLI.')); 
   renderProviders(); closeModal();
   toast('Połączono: '+p.name.split(' — ')[0]+' ✓');
 }
@@ -386,7 +387,7 @@ document.addEventListener('click',(e)=>{
 });
 
 /* ---------- Live + hold text field to dictate ---------- */
-const RTCODE_VERSION='0.5.8';
+const RTCODE_VERSION='0.6.1';
 function wireComposer(prefix){
   const input=document.getElementById('input-'+prefix),btn=document.getElementById('act-'+prefix),live=document.getElementById('live-'+prefix);
   const overlay=document.getElementById('voice-overlay'),hint=document.getElementById('voice-hint');if(!input||!btn||!live)return;
