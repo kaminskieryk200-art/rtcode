@@ -201,7 +201,7 @@ function mockText(user){
 }
 
 /* ---------- tiny markdown (escape + fences + inline code) ---------- */
-function escapeHtml(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function renderMd(src){
   const parts=String(src).split(/```/);
   return parts.map((seg,i)=> i%2 ? `<pre>${escapeHtml(seg.replace(/^[a-z]*\n/i,''))}</pre>`
@@ -277,50 +277,17 @@ function handleWelcome(info){
 function handleOut(id,stream,data){ const r=runs.get(id); if(r)r.buf+=data; if(id===termRunId) termPrint(stream==='stderr'?'err':'',data); }
 function handleExit(id,code){ if(id===termRunId){ termPrint('exit','\n[exit '+code+']\n'); termRunId=null; } const r=runs.get(id); if(r){ r.resolve({out:r.buf,code}); runs.delete(id); } }
 
-/* LAN WebSocket */
+/* Legacy plaintext transports were removed in 2026-11.
+   Commands and file access must travel inside an AEAD envelope bound to a
+   256-bit pairing secret (see secure-workspace.js and agent.js on main).
+   Keeping a guessable channel (rtcode-<8 digits>) or a plaintext WebSocket
+   here would let anyone on the network drive the computer, so these
+   entry points refuse instead of falling back. */
 function connectLaptop(){
-  const url=(document.getElementById('f-agent-url').value||'').trim()||defaultAgentUrl();
-  const code=(document.getElementById('f-agent-code').value||'').trim();
-  if(!code){ toast('Podaj kod parowania'); return; }
-  try{ ws&&ws.close(); }catch{}
-  setPair('','Łączenie (LAN)…');
-  try{ ws=new WebSocket(url); }catch(e){ setPair('','Zły adres'); toast('Zły adres'); return; }
-  state.laptop.url=url; state.laptop.code=code; state.laptop.transport='ws';
-  ws.onopen=()=>ws.send(JSON.stringify({type:'hello',code}));
-  ws.onmessage=(ev)=>{ let m; try{m=JSON.parse(ev.data)}catch{return}
-    if(m.type==='welcome') handleWelcome(m);
-    else if(m.type==='denied'){ setPair('','Odrzucono — zły kod'); toast('Zły kod'); }
-    else if(m.type==='stdout'||m.type==='stderr') handleOut(m.id,m.type,m.data);
-    else if(m.type==='exit') handleExit(m.id,m.code);
-    else if(m.type==='error') handleOut(m.id,'stderr',(m.error||'')+'\n');
-  };
-  ws.onclose=()=>{ if(state.laptop.transport==='ws'){ state.laptop.connected=false; setPair('','Rozłączony'); const cs=document.getElementById('conn-status'); if(cs)cs.textContent='Off'; } };
-  ws.onerror=()=>setPair('','Błąd (LAN) — sprawdź adres/kod');
+  toast('Kanał LAN jest wyłączony — użyj bezpiecznego agenta (64-znakowy kod z terminala).');
 }
-
-/* Supabase relay (works anywhere) */
 function connectSupa(){
-  const code=(document.getElementById('f-supa-code').value||'').trim();
-  if(!code){ toast('Podaj kod z CLI'); return; }
-  if(!window.supabase){ toast('Brak biblioteki Supabase'); return; }
-  setPair('','Łączenie (Supabase)…');
-  try{ supaCh&&supaCh.unsubscribe(); }catch{}
-  supaClient=supaClient||window.supabase.createClient(SUPA_URL,SUPA_ANON,{realtime:{params:{eventsPerSecond:40}}});
-  supaCh=supaClient.channel('rtcode-'+code,{config:{broadcast:{self:false}}});
-  state.laptop.code=code; state.laptop.transport='supa';
-  supaCh.on('broadcast',{event:'welcome'},({payload})=>handleWelcome(payload));
-  supaCh.on('broadcast',{event:'out'},({payload})=>handleOut(payload.id,payload.stream,payload.data));
-  supaCh.on('broadcast',{event:'exit'},({payload})=>handleExit(payload.id,payload.code));
-  supaCh.subscribe((s)=>{ if(s==='SUBSCRIBED'){
-    setTimeout(()=>supaCh.send({type:'broadcast',event:'hello',payload:{}}),300);
-    setTimeout(()=>{ if(!state.laptop.connected) setPair('','Brak odpowiedzi — czy CLI działa z tym kodem?'); },6000);
-  }});
-}
-
-/* send a command over the active transport */
-function sendRun(id,cmd){
-  if(state.laptop.transport==='supa') supaCh.send({type:'broadcast',event:'cmd',payload:{id,cmd}});
-  else ws.send(JSON.stringify({type:'run',id,cmd}));
+  toast('Stary kanał Realtime jest wyłączony — użyj bezpiecznego agenta (64-znakowy kod z terminala).');
 }
 
 /* terminal */
@@ -328,14 +295,11 @@ function termPrint(cls,text){ const o=document.getElementById('term-out'); if(!o
   const s=document.createElement('span'); if(cls)s.className='o-'+cls; s.textContent=text; o.appendChild(s); o.scrollTop=o.scrollHeight; }
 function runTerm(){
   const el=document.getElementById('term-input'); const cmd=el.value.trim(); if(!cmd)return; el.value='';
-  if(!state.laptop.connected){ toast('Najpierw połącz komputer'); return; }
-  const id=++runSeq; termRunId=id; runs.set(id,{buf:'',resolve:()=>{}});
-  termPrint('cmd','\n$ '+cmd+'\n'); sendRun(id,cmd);
+  toast('Terminal wymaga agenta z jawnie włączonym trybem powłoki (--allow-shell).');
 }
 function clearTerm(){ const o=document.getElementById('term-out'); if(o)o.textContent=''; }
 function runRemoteAwait(cmd){
-  return new Promise((resolve)=>{ if(!state.laptop.connected){ resolve({out:'(komputer niepołączony)',code:1}); return; }
-    const id=++runSeq; const timer=setTimeout(()=>{if(runs.has(id)){runs.delete(id);resolve({out:'Brak odpowiedzi w ciągu 60 sekund. Polecenie może nadal działać na komputerze.',code:1});}},60000); runs.set(id,{buf:'',resolve:(r)=>{clearTimeout(timer);resolve(r)}}); sendRun(id,cmd); });
+  return Promise.resolve({out:'Tryb bezpiecznego agenta nie wykonuje poleceń powłoki.',code:1});
 }
 
 /* ---------- actions ---------- */
