@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // RTcode experimental workspace agent: authenticated encrypted requests, no shell.
-const fs=require('fs/promises'), path=require('path'), crypto=require('crypto');
+const fs=require('fs/promises'), path=require('path'), crypto=require('crypto'), os=require('os');
+const {ReplayJournal}=require('./lib/replay-journal');
 const MAX=64*1024;
 const sha=(x)=>crypto.createHash('sha256').update(x).digest('hex');
 function makeCipher(secret){const key=crypto.createHash('sha256').update('rtcode-v1-key:'+secret).digest();return {
@@ -20,8 +21,12 @@ async function main(){
  const secret=crypto.randomBytes(32).toString('hex'), channel='rtcode-secure-v1-'+sha('rtcode-v1-channel:'+secret), cipher=makeCipher(secret),ws=workspace(root);
  const url=process.env.RTCODE_SUPABASE_URL||'https://zxmnhbkqhupoaaocwzhw.supabase.co';
  const anon=process.env.RTCODE_SUPABASE_KEY||'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp4bW5oYmtxaHVwb2Fhb2N3emh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzMDUzODgsImV4cCI6MjA5OTg4MTM4OH0.l8L6jB4EuLQ_K-GsrQIF770j43lV3yC_q22DcxegpMo';
- let ch=createClient(url,anon).channel(channel,{config:{broadcast:{self:false}}}),seen=new Set();
- ch.on('broadcast',{event:'request'},async ({payload})=>{let r;try{r=cipher.open(payload);if(!r||!/^\w{1,80}$/.test(r.id)||seen.has(r.id))return;seen.add(r.id);if(seen.size>10000){console.error('Session request limit reached; restart agent.');process.exit(1);}let result;
+ // Durable replay protection: request ids are journalled on disk, so a captured
+ // ciphertext cannot be replayed after the agent restarts.
+ let ch=createClient(url,anon).channel(channel,{config:{broadcast:{self:false}}});
+ const journal=new ReplayJournal(path.join(os.homedir(),'.rtcode','replay'));
+ const seen=new Set();
+ ch.on('broadcast',{event:'request'},async ({payload})=>{let r;try{r=cipher.open(payload);if(!r||!/^\w{1,80}$/.test(r.id))return;if(!journal.consume(r.id))return;seen.add(r.id);if(seen.size>10000){console.error('Session request limit reached; restart agent.');process.exit(1);}let result;
  if(r.op==='hello')result={rootName:path.basename(root)};else if(r.op==='list')result=await ws.list(r.path);else if(r.op==='read')result=await ws.read(r.path);else if(r.op==='write')result=await ws.write(r.path,r.content,r.hash);else throw Error('Unsupported operation');
  await ch.send({type:'broadcast',event:'response',payload:cipher.seal({id:r.id,result})});
  }catch(e){if(r?.id)await ch.send({type:'broadcast',event:'response',payload:cipher.seal({id:r.id,error:String(e.message||e)})});}});
