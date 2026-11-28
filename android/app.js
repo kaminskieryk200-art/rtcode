@@ -171,7 +171,7 @@ function initThinkingStar(el){
     const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');let start=0,last=0,stopped=false;
     function dispose(){if(stopped)return;stopped=true;cancelAnimationFrame(raf);buffers.forEach(b=>gl.deleteBuffer(b));gl.deleteProgram(program);const ext=gl.getExtension('WEBGL_lose_context');if(ext)ext.loseContext();}
     el._disposeStar=dispose;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();dispose();canvas.style.display='none';el.classList.remove('has-webgl')},{once:true});
-    function frame(ms){if(stopped)return;if(!el.isConnected){dispose();return}if(!start)start=ms;if(ms-last>=32||!last){last=ms;const t=(ms-start)/1000,staticMotion=reduced&&reduced.matches,cycle=t%4.5,progress=Math.min(cycle/3.5,1),eased=progress*progress*(3-2*progress),rotation=2*Math.PI*eased;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const blinkPhase=t%6.8,blink=staticMotion?1:(blinkPhase>4.1&&blinkPhase<4.25?.12:1);gl.uniform2f(ug,staticMotion?0:.025*Math.sin(t*.55),staticMotion?0:.009*Math.sin(t*.39));gl.uniform1f(ub,blink);gl.uniform3f(ua,-.08,staticMotion?0:rotation,0);drawObject(mesh,0);drawObject(face,1);}if(!(reduced&&reduced.matches))raf=requestAnimationFrame(frame)}
+    function frame(ms){if(stopped)return;if(!el.isConnected){dispose();return}if(!start)start=ms;if(ms-last>=32||!last){last=ms;const t=(ms-start)/1000,staticMotion=reduced&&reduced.matches,cycle=t%4.5,progress=Math.min(cycle/3.5,1),eased=progress*progress*(3-2*progress),rotation=2*Math.PI*eased;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const blinkPhase=t%6.8,blink=staticMotion?1:(blinkPhase>4.1&&blinkPhase<4.25?.12:1);gl.uniform2f(ug,staticMotion?0:.025*Math.sin(t*.55),staticMotion?0:.009*Math.sin(t*.39));gl.uniform1f(ub,blink);gl.uniform3f(ua,staticMotion?0:rotation,0,0);drawObject(mesh,0);drawObject(face,1);}if(!(reduced&&reduced.matches))raf=requestAnimationFrame(frame)}
     el.classList.add('has-webgl');raf=requestAnimationFrame(frame);
   }catch(_){buffers.forEach(b=>gl.deleteBuffer(b));if(program)gl.deleteProgram(program);canvas.style.display='none';el.classList.remove('has-webgl');}
 }
@@ -430,7 +430,7 @@ document.addEventListener('click',(e)=>{
 });
 
 /* ---------- Live + hold text field to dictate ---------- */
-const RTCODE_VERSION='0.6.6';
+const RTCODE_VERSION='0.6.7';
 function wireComposer(prefix){
   const input=document.getElementById('input-'+prefix),btn=document.getElementById('act-'+prefix),live=document.getElementById('live-'+prefix);
   const overlay=document.getElementById('voice-overlay'),hint=document.getElementById('voice-hint');if(!input||!btn||!live)return;
