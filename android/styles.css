@@ -266,6 +266,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 
 /* WebGL mesh with static compatibility fallback; does not affect the message layout. */
 .thinking-star{width:32px;height:40px;margin-top:-4px;flex:0 0 32px;display:inline-flex;align-items:center;justify-content:center;pointer-events:none}
-.thinking-star .star-canvas,.thinking-star .star-fallback{width:48px;height:48px;flex:none;display:block;filter:drop-shadow(0 2px 4px rgba(117,102,150,.18))}
+.thinking-star .star-canvas,.thinking-star .star-fallback{width:48px;height:48px;flex:none;display:block;filter:drop-shadow(0 2px 4px rgba(158,112,229,.22))}
 .thinking-star .star-canvas{display:none}.thinking-star.has-webgl .star-canvas{display:block}.thinking-star.has-webgl .star-fallback{display:none}
 @media (prefers-reduced-motion:reduce){.typing i{animation:none;opacity:.65}}
