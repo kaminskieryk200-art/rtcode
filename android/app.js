@@ -430,7 +430,7 @@ document.addEventListener('click',(e)=>{
 });
 
 /* ---------- Live + hold text field to dictate ---------- */
-const RTCODE_VERSION='0.6.8';
+const RTCODE_VERSION='0.6.9';
 function wireComposer(prefix){
   const input=document.getElementById('input-'+prefix),btn=document.getElementById('act-'+prefix),live=document.getElementById('live-'+prefix);
   const overlay=document.getElementById('voice-overlay'),hint=document.getElementById('voice-hint');if(!input||!btn||!live)return;
@@ -484,10 +484,13 @@ document.getElementById('term-input').addEventListener('keydown',e=>{ if(e.key==
 /* ---------- auto-updates (like RT) ---------- */
 function verCmp(a,b){ const pa=String(a).replace(/^v/,'').split('.').map(Number), pb=String(b).replace(/^v/,'').split('.').map(Number);
   for(let i=0;i<3;i++){ const d=(pa[i]||0)-(pb[i]||0); if(d) return d>0?1:-1; } return 0; }
+let updateCheckInFlight=false;
 async function checkUpdate(){
+  if(updateCheckInFlight||document.hidden||navigator.onLine===false)return;
+  updateCheckInFlight=true;
   try{
     const r=await fetch(SUPA_URL+'/rest/v1/app_versions?select=version,download_url,release_notes&platform=eq.rtcode-android&order=created_at.desc&limit=1',
-      { headers:{ apikey:SUPA_ANON, Authorization:'Bearer '+SUPA_ANON } });
+      { cache:'no-store', headers:{ apikey:SUPA_ANON, Authorization:'Bearer '+SUPA_ANON } });
     if(!r.ok) return; const rows=await r.json(); const latest=rows&&rows[0]; if(!latest) return;
     if(verCmp(latest.version, RTCODE_VERSION)>0){
       const bar=document.getElementById('update-bar'); if(!bar) return;
@@ -496,8 +499,14 @@ async function checkUpdate(){
       bar.onclick=(e)=>{ const B=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Browser;
         if(B){ e.preventDefault(); B.open({url:latest.download_url}); } };
     }
-  }catch(e){}
+  }catch(e){}finally{updateCheckInFlight=false;}
 }
+
+// Check while the app remains open, and immediately after return or reconnect.
+setInterval(checkUpdate,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
+document.addEventListener('resume',checkUpdate);
+window.addEventListener('online',checkUpdate);
 
 /* ---------- init ---------- */
 applyTheme(); renderProviders(); updateChatModes(); wireComposer('home'); wireComposer('conv'); checkUpdate();
