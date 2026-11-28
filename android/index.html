@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>RTcode — prototype</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app" id="app" data-theme="light">
+
+  <!-- ===================== CHAT / HOME ===================== -->
+  <section class="screen is-active" id="screen-chat">
+    <header class="topbar">
+      <button class="icon-btn" data-drawer-open aria-label="Menu">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="chat-modes" role="group" aria-label="Chat mode"><button type="button" data-chat-mode="chat">Chat</button><button type="button" data-chat-mode="agent">Agent</button></div>
+      <button class="icon-btn" data-act="new-chat" aria-label="New chat">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </header>
+
+    <a class="update-bar" id="update-bar" href="#" hidden></a>
+
+    <div class="chat-hero">
+      <img class="logo-img" src="assets/rt-logo.png" alt="RT" />
+      <h1 class="hero-title">How can I help you build?</h1>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="chips">
+        <button class="chip" data-prompt="Zacznijmy nowy projekt">
+          <svg viewBox="0 0 24 24" class="ic"><path d="M12 3v18M3 12h18"/></svg>New project</button>
+        <button class="chip" data-prompt="Wytłumacz mi ten kod">
+          <svg viewBox="0 0 24 24" class="ic"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>Explain code</button>
+        <button class="chip" data-prompt="Napraw błąd w moim kodzie">
+          <svg viewBox="0 0 24 24" class="ic"><path d="M14 4l6 6M3 21l3-1 11-11-2-2L4 18l-1 3z"/></svg>Fix a bug</button>
+        <button class="chip" data-nav="screen-connect">
+          <svg viewBox="0 0 24 24" class="ic"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>Connect computer <span class="badge badge-new">New</span></button>
+      </div>
+
+      <div class="composer">
+        <button class="composer-add" data-act="attach" aria-label="Add"><svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14"/></svg></button>
+        <input class="composer-input" id="input-home" placeholder="Napisz wiadomość…" />
+        <button class="composer-live" id="live-home" aria-label="Live" title="Live"><svg viewBox="0 0 24 24" class="ic"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="composer-act" id="act-home" aria-label="Wyślij" title="Wyślij"><svg viewBox="0 0 24 24" class="ic ic-send"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg viewBox="0 0 24 24" class="ic ic-stop"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" stroke="none"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CONVERSATION ===================== -->
+  <section class="screen" id="screen-conv">
+    <header class="topbar conv-top">
+      <button class="icon-btn" data-nav="screen-chat" aria-label="Back">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <div class="chat-modes" role="group" aria-label="Chat mode"><button type="button" data-chat-mode="chat">Chat</button><button type="button" data-chat-mode="agent">Agent</button></div>
+      <span class="conv-title" id="conv-title">New chat</span>
+      <button class="icon-btn" data-act="new-chat" aria-label="New chat">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </header>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="composer-wrap plain">
+      <div class="composer">
+        <button class="composer-add" data-act="attach" aria-label="Add"><svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14"/></svg></button>
+        <input class="composer-input" id="input-conv" placeholder="Napisz wiadomość…" />
+        <button class="composer-live" id="live-conv" aria-label="Live" title="Live"><svg viewBox="0 0 24 24" class="ic"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="composer-act" id="act-conv" aria-label="Wyślij" title="Wyślij"><svg viewBox="0 0 24 24" class="ic ic-send"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg viewBox="0 0 24 24" class="ic ic-stop"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" stroke="none"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen sheet" id="screen-flow">
+    <header class="sheet-top"><button class="round-btn" data-nav="screen-chat" aria-label="Back">←</button><h2 class="sheet-title">Flow</h2><span class="round-spacer"></span></header>
+    <div class="sheet-body flow-body">
+      <h3>Text workflow / Przepływ tekstowy</h3>
+      <p class="m-sub">One instruction per line (up to 5). Each step receives earlier results. Requests can incur API charges. No external tools or device control. Results remain on this screen only.</p>
+      <label for="flow-steps">Steps / Kroki</label>
+      <textarea class="flow-input" id="flow-steps" rows="6" placeholder="Research the topic&#10;Create a plan&#10;Summarize"></textarea>
+      <button class="btn-block primary" id="flow-run">Run Flow / Uruchom</button>
+      <button class="btn-block ghost" id="flow-stop" disabled>Stop after current step / Zatrzymaj po kroku</button>
+      <p class="m-sub" role="status" id="flow-status"></p><div id="flow-results" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ===================== GENERIC LIST (Projects / Files) ===================== -->
+  <section class="screen sheet" id="screen-list">
+    <header class="sheet-top">
+      <button class="round-btn" data-drawer-back aria-label="Back"><svg viewBox="0 0 24 24" class="ic"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <h2 class="sheet-title" id="list-title">Projects</h2>
+      <span class="round-spacer"></span>
+    </header>
+    <div class="sheet-body"><div class="card list" id="list-body"></div></div>
+  </section>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <section class="screen sheet" id="screen-settings">
+    <header class="sheet-top">
+      <button class="round-btn" data-nav="screen-chat" aria-label="Close"><svg viewBox="0 0 24 24" class="ic"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2 class="sheet-title">Settings</h2>
+      <span class="round-spacer"></span>
+    </header>
+
+    <div class="sheet-body">
+      <img class="avatar-img" src="assets/rt-logo.png" alt="RT" />
+      <p class="account-line" id="account-line">Not signed in · using your own keys</p>
+
+      <div class="promo-card">
+        <div class="promo-txt">
+          <div class="promo-h">Connect a provider</div>
+          <div class="promo-sub">Add your own API key or sign in to your account. No keys included — you stay in control.</div>
+        </div>
+        <button class="btn-dark" data-nav="screen-providers">Set up</button>
+      </div>
+
+      <div class="group-label">Account</div>
+      <div class="card list">
+        <button class="row" data-nav="screen-providers">
+          <svg viewBox="0 0 24 24" class="ic row-ic"><path d="M12 3l2.5 6L21 9l-5 4 2 7-6-4-6 4 2-7-5-4 6.5 0L12 3z"/></svg>
+          <span class="row-label">Providers &amp; keys</span><span class="row-val" id="prov-status">Not connected</span>
+          <svg viewBox="0 0 24 24" class="ic chev"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <div class="divider"></div>
+        <button class="row" data-act="usage">
+          <svg viewBox="0 0 24 24" class="ic row-ic"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          <span class="row-label">Usage</span><span class="row-val">from provider</span>
+          <svg viewBox="0 0 24 24" class="ic chev"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <div class="divider"></div>
+        <button class="row" data-nav="screen-connect">
+          <svg viewBox="0 0 24 24" class="ic row-ic"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>
+          <span class="row-label">Connected computer</span><span class="row-val" id="conn-status">Off</span>
+          <svg viewBox="0 0 24 24" class="ic chev"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <div class="group-label">General</div>
+      <div class="card list"><button class="row" id="language-open"><span class="row-label">Language</span><span class="row-val" id="language-current">Polski</span><svg viewBox="0 0 24 24" class="ic chev"><path d="M9 6l6 6-6 6"/></svg></button></div>
+      <div class="card list">
+        <button class="row" data-act="profile">
+          <svg viewBox="0 0 24 24" class="ic row-ic"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          <span class="row-label">Profile</span>
+          <svg viewBox="0 0 24 24" class="ic chev"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <div class="divider"></div>
+        <button class="row" data-nav="screen-prefs">
+          <svg viewBox="0 0 24 24" class="ic row-ic"><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="18" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></svg>
+          <span class="row-label">Preferences</span>
+          <svg viewBox="0 0 24 24" class="ic chev"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <div class="divider"></div>
+        <button class="row" data-act="theme">
+          <svg viewBox="0 0 24 24" class="ic row-ic"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
+          <span class="row-label">Appearance</span><span class="row-val" id="theme-val">Light</span>
+          <svg viewBox="0 0 24 24" class="ic chev"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <div class="divider"></div>
+        <button class="row" data-act="about">
+          <svg viewBox="0 0 24 24" class="ic row-ic"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+          <span class="row-label">About RTcode</span>
+          <svg viewBox="0 0 24 24" class="ic chev"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PREFERENCES ===================== -->
+  <section class="screen sheet" id="screen-prefs">
+    <header class="sheet-top">
+      <button class="round-btn" data-nav="screen-settings" aria-label="Back"><svg viewBox="0 0 24 24" class="ic"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <h2 class="sheet-title">Preferences</h2>
+      <span class="round-spacer"></span>
+    </header>
+    <div class="sheet-body">
+      <div class="card list" hidden>
+        <label class="row"><span class="row-label">Confirm before running commands</span><span class="switch on" data-switch></span></label>
+        <div class="divider"></div>
+        <label class="row"><span class="row-label">Auto-apply safe edits</span><span class="switch" data-switch></span></label>
+        <div class="divider"></div>
+        <label class="row"><span class="row-label">Stream responses</span><span class="switch on" data-switch></span></label>
+        <div class="divider"></div>
+        <label class="row"><span class="row-label">Haptics</span><span class="switch on" data-switch></span></label>
+      </div>
+      <div class="group-label">Model</div>
+      <div class="card list">
+        <button class="row" data-act="model"><span class="row-label">Default model</span><span class="row-val" id="model-val">Claude Opus 4.8</span>
+          <svg viewBox="0 0 24 24" class="ic chev"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PROVIDERS / BYOK ===================== -->
+  <section class="screen sheet" id="screen-providers">
+    <header class="sheet-top">
+      <button class="round-btn" data-nav="screen-settings" aria-label="Back"><svg viewBox="0 0 24 24" class="ic"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <h2 class="sheet-title">Providers</h2>
+      <span class="round-spacer"></span>
+    </header>
+
+    <div class="sheet-body">
+      <p class="lead">Use your own API key. Keys are saved on this device without confirmed hardware-backed encryption.</p>
+      <div class="card list" id="prov-list"></div>
+      <div class="note"><svg viewBox="0 0 24 24" class="ic note-ic"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        Keep your API keys private. Calls may incur charges.</div>
+    </div>
+  </section>
+
+  <!-- ===================== CONNECT COMPUTER ===================== -->
+  <section class="screen sheet" id="screen-connect">
+    <header class="sheet-top">
+      <button class="round-btn" data-nav="screen-chat" aria-label="Close"><svg viewBox="0 0 24 24" class="ic"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2 class="sheet-title">Connect computer</h2>
+      <span class="round-spacer"></span>
+    </header>
+
+    <div class="sheet-body">
+      <p class="lead">Use the new RTcode workspace agent and enter its 64-character code. File access only; terminal commands are not available in this mode.</p>
+      <div class="card" style="padding:16px">
+        <div class="row-label" style="margin-bottom:8px">Secure workspace</div>
+        <input class="field" id="f-supa-code" placeholder="64-character agent code" />
+        <button class="btn-block primary" data-act="connect-supa">Connect workspace</button>
+      </div>
+      <div class="card" style="padding:16px;margin-top:12px">
+        <div class="row-label">RTcode CLI — nowe parowanie</div>
+        <p class="m-sub">Zaloguj się na to samo RT ID na telefonie i w CLI, a następnie wpisz ośmiocyfrowy kod z komendy /connect.</p>
+        <input class="field" id="rtcli-pair-code" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8-cyfrowy kod" />
+        <button class="btn-block primary" id="rtcli-pair-button" type="button">Sparuj CLI</button>
+        <div id="rtcli-pair-status" role="status"></div>
+      </div>
+      <div hidden><input id="f-agent-url"><input id="f-agent-code"></div>
+      <div class="status-chip" id="pair-status"><span class="dot"></span> Rozłączony</div>
+      <div id="laptop-info"></div>
+
+
+    </div>
+  </section>
+
+  <!-- ===================== TERMINAL ===================== -->
+  <section class="screen" id="screen-term">
+    <header class="topbar conv-top">
+      <button class="icon-btn" data-nav="screen-connect" aria-label="Back"><svg viewBox="0 0 24 24" class="ic"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <span class="conv-title" id="term-title">Terminal</span>
+      <button class="icon-btn" data-act="term-clear" aria-label="Clear"><svg viewBox="0 0 24 24" class="ic"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+    </header>
+    <pre class="term-out" id="term-out">Nie połączono z laptopem. Wejdź w „Connect computer".</pre>
+    <div class="composer-wrap plain">
+      <div class="composer">
+        <span class="term-dollar">$</span>
+        <input class="composer-input" id="term-input" placeholder="polecenie na laptopie…" autocapitalize="off" autocomplete="off" spellcheck="false" />
+        <button class="composer-send" id="term-send" aria-label="Run"><svg viewBox="0 0 24 24" class="ic"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== DRAWER ===================== -->
+  <div class="drawer-scrim" data-drawer-close></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-top">
+      <div class="wordmark"><img class="wm-logo" src="assets/rt-logo.png" alt=""/> <span class="wm-serif">RT</span>code</div>
+      <button class="icon-btn" data-act="bell" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6zM10 20a2 2 0 0 0 4 0"/></svg>
+        <span class="bell-dot"></span>
+      </button>
+    </div>
+
+    <nav class="drawer-nav">
+      <button class="dn" data-nav="screen-connect">
+        <svg viewBox="0 0 24 24" class="ic"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>Connect Computer</button>
+      <button class="dn" data-list="Projects">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>Projects</button>
+      <button class="dn" data-list="Files">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>Files</button>
+      <button class="dn" data-nav="screen-providers">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M12 3l2.5 6L21 9l-5 4 2 7-6-4-6 4 2-7-5-4 6.5 0L12 3z"/></svg>Models &amp; Keys</button>
+      <button class="dn" data-act="more">
+        <svg viewBox="0 0 24 24" class="ic"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</button>
+    </nav>
+
+    <div class="recents">
+      <div class="recents-head"><span>Recents</span>
+        <button class="mini-add" data-act="new-chat"><svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+      <div id="recents-list">
+        <button class="rec" data-prompt="Refactor auth module">Refactor auth module</button>
+        <button class="rec" data-prompt="RTcode — czym jesteś?">RTcode — czym jesteś? 🤔</button>
+        <button class="rec" data-prompt="Napraw build na laptopie">Fix build on laptop</button>
+      </div>
+    </div>
+
+    <div class="drawer-foot">
+      <button class="drawer-profile" id="drawer-profile" aria-label="RT ID"><span id="drawer-avatar" class="drawer-avatar">?</span></button>
+      <button class="round-btn sm" data-nav="screen-settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M12 3l2 2h3l1 3 2 2-1 3 1 3-2 2-1 3h-3l-2 2-2-2H7l-1-3-2-2 1-3-1-3 2-2 1-3h3z"/><circle cx="12" cy="12" r="2.6"/></svg>
+      </button>
+      <button class="round-btn sm" data-act="search" aria-label="Search">
+        <svg viewBox="0 0 24 24" class="ic"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+      </button>
+      <button class="chat-pill" data-act="new-chat"><svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14"/></svg> Chat</button>
+    </div>
+  </aside>
+
+  <!-- ===================== MODAL + TOAST ===================== -->
+  <div class="modal-scrim" id="modal-scrim"></div>
+  <div class="modal" id="modal"></div>
+  <div class="voice-overlay" id="voice-overlay" aria-hidden="true"><div class="voice-hint" id="voice-hint">Puść, aby wysłać, przesuń w górę, aby anulować</div><div class="voice-wave" aria-hidden="true"></div></div>
+  <div class="toast" id="toast"></div>
+
+</div>
+<script src="supabase.js"></script>
+<script src="providers.js"></script>
+<script src="app.js"></script>
+<script src="flow.js"></script>
+<script src="cloud.js"></script>
+<script src="secure-workspace.js"></script>
+<script src="pairing-crypto.js"></script>
+<script src="pairing-session.js"></script>
+<script src="device-store.js"></script>
+<script src="pairing-client.js"></script>
+<script src="pairing-ui.js"></script>
+<script src="media-studio.js"></script>
+<script src="i18n.js"></script>
+</body>
+</html>

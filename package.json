@@ -1,66 +1,11 @@
 {
-  "name": "rtcode-workspace",
-  "version": "0.2.0",
+  "name": "rtcode-cli",
+  "version": "0.3.0-alpha.1",
   "private": true,
-  "description": "Experimental RTcode workspace companion: CLI and desktop",
+  "description": "RTcode interactive terminal and device pairing — development build",
   "license": "Apache-2.0",
-  "main": "desktop/main.js",
-  "bin": {
-    "rtcode": "agent.js"
-  },
-  "engines": {
-    "node": ">=22"
-  },
-  "scripts": {
-    "test": "node selftest.js",
-    "desktop": "electron .",
-    "build:linux": "electron-builder --linux --publish never",
-    "build:win": "electron-builder --win --publish never",
-    "build:mac": "electron-builder --mac --publish never"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "2.119.2"
-  },
-  "devDependencies": {
-    "electron": "45.5.0",
-    "electron-builder": "26.18.0"
-  },
-  "build": {
-    "appId": "com.rtcode.workspace",
-    "productName": "RTcode Workspace",
-    "files": [
-      "agent.js",
-      "desktop/**/*",
-      "package.json",
-      "node_modules/**/*"
-    ],
-    "directories": {
-      "output": "dist"
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb"
-      ],
-      "category": "Development"
-    },
-    "win": {
-      "target": [
-        "nsis",
-        "portable"
-      ]
-    },
-    "mac": {
-      "target": [
-        "dmg",
-        "zip"
-      ],
-      "category": "public.app-category.developer-tools",
-      "identity": null
-    }
-  },
-  "author": {
-    "name": "RT studios",
-    "email": "231960419+kaminskieryk200-art@users.noreply.github.com"
-  }
+  "engines": { "node": ">=22" },
+  "bin": { "rtcode": "cli.js" },
+  "files": ["cli.js", "lib", "README.md"],
+  "scripts": { "test": "node test-session.js && node test-pairing.js && node test-mobile-crypto.js && node test-cross-session.js && node test-cross-messages.js && node test-flow.js && node test-rtid.js && node test-store.js && node test-replay.js && node test.js" }
 }
