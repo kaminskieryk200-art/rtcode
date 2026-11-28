@@ -1,8 +1,8 @@
 {
   "name": "rtcode-cli",
-  "version": "0.3.0-alpha.4",
+  "version": "0.3.0-alpha.5",
   "private": true,
-  "description": "RTcode interactive terminal and device pairing — development build",
+  "description": "RTcode interactive terminal and device pairing \u2014 development build",
   "license": "Apache-2.0",
   "engines": {
     "node": ">=22"
