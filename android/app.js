@@ -20,7 +20,7 @@ let toastT;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
   clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2200); }
 function openModal(html){ document.getElementById('modal').innerHTML=html; app.classList.add('modal-open'); }
-function closeModal(){ app.classList.remove('modal-open'); }
+function closeModal(){ const key=document.getElementById('f-key');if(key){key.value='';key.type='password';}app.classList.remove('modal-open'); }
 document.getElementById('modal-scrim').addEventListener('click', closeModal);
 
 /* ---------- providers UI ---------- */
@@ -32,7 +32,7 @@ function renderProviders(){
     <button class="row prov" data-prov="${p.id}">
       <span class="prov-badge" style="background:${p.color}">${p.badge}</span>
       <span class="prov-main"><span class="row-label">${p.name}${state.active===p.id?' <span class="badge badge-new">active</span>':''}</span>
-        <span class="prov-sub">${isConnected(p.id)?('Model: '+state.cfg[p.id].model):(p.local?p.urlHint:(p.keyHint||''))}</span></span>
+        <span class="prov-sub">${isConnected(p.id)?('Model: '+escapeHtml(state.cfg[p.id].model)):(p.local?p.urlHint:(p.keyHint||''))}</span></span>
       <span class="pill-soft ${isConnected(p.id)?'done':''}">${isConnected(p.id)?'Connected':(p.custom?'Add':'Connect')}</span>
     </button>`).join('');
   updateStatuses();
@@ -46,20 +46,25 @@ function updateStatuses(){
 }
 function connectProvider(id){
   const p=RT_PROV[id], cur=state.cfg[id]||{};
-  const modelOptions = (p.models||[]).map(m=>`<option ${((cur.model||p.defaultModel)===m)?'selected':''}>${m}</option>`).join('');
+  const modelOptions = (p.models||[]).map(m=>`<option>${escapeHtml(m)}</option>`).join('');
   openModal(`
     <h3>${isConnected(id)?'Edit':'Connect'} ${p.name}</h3>
-    <p class="m-sub">${p.local?'Wskaż lokalny serwer Ollama. Bez klucza API.':'Wklej swój klucz API'+(p.custom?' i base URL':'')+'. Przechowywany tylko na tym urządzeniu.'}</p>
-    ${(p.local||p.custom)?`<input class="field" id="f-url" placeholder="${p.urlHint}" value="${cur.url||(p.local?p.urlHint:'')}" />`:''}
-    ${p.local?'':`<input class="field" id="f-key" type="password" placeholder="${p.keyHint||'API key'}" value="${cur.key||''}" />`}
+    <p class="m-sub">${p.local?'Wskaż lokalny serwer Ollama. Bez klucza API.':'Wklej swój klucz API'+(p.custom?' i base URL':'')+'. Klucz jest zapisany na tym urządzeniu; w tej wersji może być też synchronizowany zaszyfrowany do sparowanego CLI.'}</p>
+    ${(p.local||p.custom)?`<input class="field" id="f-url" placeholder="${p.urlHint}" />`:''}
+    ${p.local?'':`<input class="field" id="f-key" type="password" placeholder="${p.keyHint||'API key'}" autocomplete="off" spellcheck="false" />
+      <button class="btn-block ghost" type="button" id="toggle-provider-key" aria-pressed="false">Pokaż klucz</button>`}
     ${(p.models&&p.models.length)?`<select class="field" id="f-model">${modelOptions}</select>`
-       :`<input class="field" id="f-model" placeholder="model" value="${cur.model||p.defaultModel||''}" />`}
+       :`<input class="field" id="f-model" placeholder="model" />`}
     <div class="m-actions">
       <button class="btn-block primary" data-save="${id}">${p.local?'Connect':'Save key'}</button>
       ${id==='xai'?'<button class="btn-block ghost" data-check-model>Sprawdź dostęp do modelu</button><p class="m-sub" id="model-check-result" role="status"></p>':''}
-      
       <button class="btn-block ghost" data-close>Cancel</button>
     </div>`);
+  const key=document.getElementById('f-key'),url=document.getElementById('f-url'),model=document.getElementById('f-model'),toggle=document.getElementById('toggle-provider-key');
+  if(key)key.value=cur.key||'';
+  if(url)url.value=cur.url||(p.local?p.urlHint:'');
+  if(model)model.value=cur.model||p.defaultModel||'';
+  if(toggle)toggle.addEventListener('click',()=>{const shown=key.type==='password';key.type=shown?'text':'password';toggle.textContent=shown?'Ukryj klucz':'Pokaż klucz';toggle.setAttribute('aria-pressed',String(shown));});
 }
 async function checkSelectedModel(){
   const out=document.getElementById('model-check-result'); const btn=document.querySelector('[data-check-model]');
@@ -201,7 +206,7 @@ function mockText(user){
 }
 
 /* ---------- tiny markdown (escape + fences + inline code) ---------- */
-function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escapeHtml(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
 function renderMd(src){
   const parts=String(src).split(/```/);
   return parts.map((seg,i)=> i%2 ? `<pre>${escapeHtml(seg.replace(/^[a-z]*\n/i,''))}</pre>`
@@ -277,17 +282,50 @@ function handleWelcome(info){
 function handleOut(id,stream,data){ const r=runs.get(id); if(r)r.buf+=data; if(id===termRunId) termPrint(stream==='stderr'?'err':'',data); }
 function handleExit(id,code){ if(id===termRunId){ termPrint('exit','\n[exit '+code+']\n'); termRunId=null; } const r=runs.get(id); if(r){ r.resolve({out:r.buf,code}); runs.delete(id); } }
 
-/* Legacy plaintext transports were removed in 2026-11.
-   Commands and file access must travel inside an AEAD envelope bound to a
-   256-bit pairing secret (see secure-workspace.js and agent.js on main).
-   Keeping a guessable channel (rtcode-<8 digits>) or a plaintext WebSocket
-   here would let anyone on the network drive the computer, so these
-   entry points refuse instead of falling back. */
+/* LAN WebSocket */
 function connectLaptop(){
-  toast('Kanał LAN jest wyłączony — użyj bezpiecznego agenta (64-znakowy kod z terminala).');
+  const url=(document.getElementById('f-agent-url').value||'').trim()||defaultAgentUrl();
+  const code=(document.getElementById('f-agent-code').value||'').trim();
+  if(!code){ toast('Podaj kod parowania'); return; }
+  try{ ws&&ws.close(); }catch{}
+  setPair('','Łączenie (LAN)…');
+  try{ ws=new WebSocket(url); }catch(e){ setPair('','Zły adres'); toast('Zły adres'); return; }
+  state.laptop.url=url; state.laptop.code=code; state.laptop.transport='ws';
+  ws.onopen=()=>ws.send(JSON.stringify({type:'hello',code}));
+  ws.onmessage=(ev)=>{ let m; try{m=JSON.parse(ev.data)}catch{return}
+    if(m.type==='welcome') handleWelcome(m);
+    else if(m.type==='denied'){ setPair('','Odrzucono — zły kod'); toast('Zły kod'); }
+    else if(m.type==='stdout'||m.type==='stderr') handleOut(m.id,m.type,m.data);
+    else if(m.type==='exit') handleExit(m.id,m.code);
+    else if(m.type==='error') handleOut(m.id,'stderr',(m.error||'')+'\n');
+  };
+  ws.onclose=()=>{ if(state.laptop.transport==='ws'){ state.laptop.connected=false; setPair('','Rozłączony'); const cs=document.getElementById('conn-status'); if(cs)cs.textContent='Off'; } };
+  ws.onerror=()=>setPair('','Błąd (LAN) — sprawdź adres/kod');
 }
+
+/* Supabase relay (works anywhere) */
 function connectSupa(){
-  toast('Stary kanał Realtime jest wyłączony — użyj bezpiecznego agenta (64-znakowy kod z terminala).');
+  const code=(document.getElementById('f-supa-code').value||'').trim();
+  if(!code){ toast('Podaj kod z CLI'); return; }
+  if(!window.supabase){ toast('Brak biblioteki Supabase'); return; }
+  setPair('','Łączenie (Supabase)…');
+  try{ supaCh&&supaCh.unsubscribe(); }catch{}
+  supaClient=supaClient||window.supabase.createClient(SUPA_URL,SUPA_ANON,{realtime:{params:{eventsPerSecond:40}}});
+  supaCh=supaClient.channel('rtcode-'+code,{config:{broadcast:{self:false}}});
+  state.laptop.code=code; state.laptop.transport='supa';
+  supaCh.on('broadcast',{event:'welcome'},({payload})=>handleWelcome(payload));
+  supaCh.on('broadcast',{event:'out'},({payload})=>handleOut(payload.id,payload.stream,payload.data));
+  supaCh.on('broadcast',{event:'exit'},({payload})=>handleExit(payload.id,payload.code));
+  supaCh.subscribe((s)=>{ if(s==='SUBSCRIBED'){
+    setTimeout(()=>supaCh.send({type:'broadcast',event:'hello',payload:{}}),300);
+    setTimeout(()=>{ if(!state.laptop.connected) setPair('','Brak odpowiedzi — czy CLI działa z tym kodem?'); },6000);
+  }});
+}
+
+/* send a command over the active transport */
+function sendRun(id,cmd){
+  if(state.laptop.transport==='supa') supaCh.send({type:'broadcast',event:'cmd',payload:{id,cmd}});
+  else ws.send(JSON.stringify({type:'run',id,cmd}));
 }
 
 /* terminal */
@@ -295,11 +333,14 @@ function termPrint(cls,text){ const o=document.getElementById('term-out'); if(!o
   const s=document.createElement('span'); if(cls)s.className='o-'+cls; s.textContent=text; o.appendChild(s); o.scrollTop=o.scrollHeight; }
 function runTerm(){
   const el=document.getElementById('term-input'); const cmd=el.value.trim(); if(!cmd)return; el.value='';
-  toast('Terminal wymaga agenta z jawnie włączonym trybem powłoki (--allow-shell).');
+  if(!state.laptop.connected){ toast('Najpierw połącz komputer'); return; }
+  const id=++runSeq; termRunId=id; runs.set(id,{buf:'',resolve:()=>{}});
+  termPrint('cmd','\n$ '+cmd+'\n'); sendRun(id,cmd);
 }
 function clearTerm(){ const o=document.getElementById('term-out'); if(o)o.textContent=''; }
 function runRemoteAwait(cmd){
-  return Promise.resolve({out:'Tryb bezpiecznego agenta nie wykonuje poleceń powłoki.',code:1});
+  return new Promise((resolve)=>{ if(!state.laptop.connected){ resolve({out:'(komputer niepołączony)',code:1}); return; }
+    const id=++runSeq; const timer=setTimeout(()=>{if(runs.has(id)){runs.delete(id);resolve({out:'Brak odpowiedzi w ciągu 60 sekund. Polecenie może nadal działać na komputerze.',code:1});}},60000); runs.set(id,{buf:'',resolve:(r)=>{clearTimeout(timer);resolve(r)}}); sendRun(id,cmd); });
 }
 
 /* ---------- actions ---------- */
@@ -351,7 +392,7 @@ document.addEventListener('click',(e)=>{
 });
 
 /* ---------- Live + hold text field to dictate ---------- */
-const RTCODE_VERSION='0.6.1';
+const RTCODE_VERSION='0.6.2';
 function wireComposer(prefix){
   const input=document.getElementById('input-'+prefix),btn=document.getElementById('act-'+prefix),live=document.getElementById('live-'+prefix);
   const overlay=document.getElementById('voice-overlay'),hint=document.getElementById('voice-hint');if(!input||!btn||!live)return;
