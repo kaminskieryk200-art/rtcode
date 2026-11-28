@@ -1,11 +1,21 @@
 {
   "name": "rtcode-cli",
-  "version": "0.3.0-alpha.3",
+  "version": "0.3.0-alpha.4",
   "private": true,
   "description": "RTcode interactive terminal and device pairing — development build",
   "license": "Apache-2.0",
-  "engines": { "node": ">=22" },
-  "bin": { "rtcode": "cli.js" },
-  "files": ["cli.js", "lib", "README.md"],
-  "scripts": { "test": "node test-session.js && node test-pairing.js && node test-mobile-crypto.js && node test-cross-session.js && node test-cross-messages.js && node test-flow.js && node test-rtid.js && node test-store.js && node test-replay.js && node test.js" }
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "rtcode": "cli.js"
+  },
+  "files": [
+    "cli.js",
+    "lib",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node test-session.js && node test-pairing.js && node test-mobile-crypto.js && node test-cross-session.js && node test-cross-messages.js && node test-flow.js && node test-rtid.js && node test-store.js && node test-replay.js && node test.js"
+  }
 }
