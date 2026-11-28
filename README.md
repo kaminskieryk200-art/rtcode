@@ -7,13 +7,13 @@ Samodzielny interaktywny terminal RTcode. **To wydanie pozwala na sparowanie, al
 Zainstaluj Node.js 22 lub nowszy, a następnie:
 
 ```sh
-npm install -g 'github:kaminskieryk200-art/rtcode#v0.3.0-alpha.3'
+npm install -g 'github:kaminskieryk200-art/rtcode#v0.3.0-alpha.4'
 rtcode
 ```
 
 W Windows PowerShell polecenie jest takie samo. W programie `/login` loguje do RT ID, `/connect` tworzy ośmiocyfrowy kod na dwie minuty. W aplikacji Android RTcode **0.6.1** zaloguj się do tego samego RT ID, otwórz Connect computer i użyj „Sparuj CLI”. Porównaj dodatkowy numer na telefonie i komputerze, potwierdź tylko gdy jest taki sam. Parowanie zapisuje się na obu urządzeniach, lecz nie oznacza aktywnego połączenia. `/devices` pokazuje parowania zapisane na komputerze; `/revoke ID` usuwa lokalny klucz komputera (nie czyści zapisu na telefonie). Poprzedni APK 0.5.8 i stary agent 64-znakowy używają innego mechanizmu.
 
-Po sparowaniu aplikacja szyfruje konfigurację aktywnego dostawcy osobno dla każdego sparowanego komputera i zapisuje ją w chmurze RT ID. CLI pobiera konfigurację przy wysłaniu wiadomości; telefon musi przynajmniej raz uruchomić 0.6.1 po sparowaniu. Własne ustawienia środowiska mają pierwszeństwo.
+Po `/login` CLI odczytuje aktywnego dostawcę i klucz zapisane na tym samym RT ID — bez parowania. Dane są szyfrowane na serwerze; operator serwera może je odszyfrować. CLI pobiera aktualną konfigurację przy każdej wiadomości. `/logout` usuwa lokalną sesję. Parowanie służy wyłącznie do przyszłych funkcji sterowania, których gateway nie jest jeszcze gotowy. Własne ustawienia środowiska mają pierwszeństwo.
 
 Opcjonalne zmienne konfiguracji to `RTCODE_API_KEY` i `RTCODE_MODEL`, opcjonalnie `RTCODE_API_URL` (API zgodne z OpenAI). `/stop` przerywa żądanie po stronie klienta; dostawca może je mimo to rozliczyć.
 

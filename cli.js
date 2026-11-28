@@ -15,7 +15,7 @@ const interactive=process.stdin.isTTY&&process.stdout.isTTY;
 const rl=readline.createInterface({input:process.stdin,output:process.stdout,terminal:interactive,prompt:'rtcode › '});
 function say(s){console.log(s)}
 function prompt(){if(interactive&&!active&&!busy)rl.prompt()}
-function help(){say('/help — pomoc\n/status — status\n/new — nowa rozmowa\n/stop — zatrzymaj odpowiedź\n/login — zaloguj do RT ID\n/connect — parowanie urządzenia\n/devices — lista urządzeń\n/revoke ID — usuń sparowanie na komputerze\n/exit — zakończ')}
+function help(){say('/help — pomoc\n/status — status\n/new — nowa rozmowa\n/stop — zatrzymaj odpowiedź\n/login — zaloguj do RT ID\n/logout — wyloguj\n/connect — parowanie urządzenia\n/devices — lista urządzeń\n/revoke ID — usuń sparowanie na komputerze\n/exit — zakończ')}
 async function chat(input){
  const c=new AbortController();active=c;
  try {
@@ -36,7 +36,8 @@ rl.on('line',line=>{const s=line.trim();if(!s){prompt();return;}
  if(s==='/exit'){if(active)active.abort();rl.close();return}
  if(active||busy){say('Zadanie trwa.');return}
  if(s==='/new'){messages=[];say('Nowa rozmowa.');prompt();return}
- if(s==='/login'){if(!interactive){say('Logowanie wymaga terminala.');return}command(async()=>{const login=await question('RT ID lub e-mail: '),password=await question('Hasło: ',true);const user=await rtid.login(login,password);say('Zalogowano: '+(user.email||user.id));});return}
+ if(s==='/login'){if(!interactive){say('Logowanie wymaga terminala.');return}command(async()=>{const login=await question('RT ID lub e-mail: '),password=await question('Hasło: ',true);const user=await rtid.login(login,password);messages=[];say('Zalogowano: '+(user.email||user.id));try{const c=await loadSynced(rtid);say('Synchronizacja RT ID: '+c.provider+' · '+c.model);}catch(e){say('API RT ID: '+e.message)}});return}
+ if(s==='/logout'){command(async()=>{await rtid.logout();messages=[];say('Wylogowano z RT ID.');});return}
  if(s==='/devices'){for(const d of devices.list())say(d.id+'  '+d.name);if(!devices.list().length)say('Brak sparowanych urządzeń.');prompt();return}
  if(s.startsWith('/revoke ')){say(devices.revoke(s.slice(8).trim())?'Usunięto lokalny klucz urządzenia.':'Nie znaleziono urządzenia.');prompt();return}
  if(s==='/connect'){if(!interactive){say('Parowanie wymaga terminala.');return}command(async()=>{await rtid.access();const result=await pairDesktop({rpc:(n,a)=>rtid.rpc(n,a),store:devices,showCode:code=>say('Kod: '+code+' (ważny 2 minuty). Wpisz go w aplikacji RTcode zalogowanej na to samo RT ID.'),askCompare:async sas=>{say('Porównaj kod na telefonie: '+sas);return /^(t|tak|y|yes)$/i.test((await question('Czy kody są identyczne? [tak/nie] ')).trim());}});say('Sparowano urządzenie '+result.id+'. Uwaga: usługa w tle i zdalny dostęp nie są jeszcze gotowe.');});return}
